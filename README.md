@@ -6,7 +6,7 @@ GUI-executor на Lua: редактор кода, загрузка скрипт�
 
 | Файл | Что это |
 |---|---|
-| [`executor.lua`](executor.lua) | Главный скрипт с GUI (485 строк, один файл — просто вставить в executor) |
+| [`executor.lua`](executor.lua) | Главный скрипт с GUI v2 (Material 3): Execute/Load/Paste/Performance/Playground/Backdoor |
 | [`performance.lua`](performance.lua) | Отдельный скрипт «макс. FPS» без GUI: применяет всю оптимизацию одной кнопкой Execute |
 | [`loader.lua`](loader.lua) | Одна строка `loadstring(game:HttpGet(...))()` — подгружает GUI с GitHub, сам файл вставлять не надо |
 | `README.md` | Эта инструкция |
@@ -34,7 +34,7 @@ loadstring(HttpGet("https://raw.githubusercontent.com/MRAZOTA-debug/aether-lua-e
 1. Открой свой executor (который уже умеет выполнять Luau: `loadstring`, `game:HttpGet`).
 2. Вставь **весь** `executor.lua` в поле executor-а и нажми **Execute**.
 3. Появится окно **AETHER EXECUTOR**. Перетаскивается за заголовок.
-4. **RightShift** — скрыть / показать окно. Кнопка **✕** — закрыть (запусти скрипт снова, чтобы открыть).
+4. **RightShift** (меняется в Playground) — скрыть / показать окно. Кнопка **«—»** — свернуть в полоску, **«+»** — развернуть (на той же вкладке, на которой был); двойной клик по заголовку — то же самое. Кнопка **✕** — закрыть (запусти скрипт снова, чтобы открыть).
 
 > Отдельно `performance.lua` нужен, если хочешь оптимизацию без окна: вставил → Execute → всё применено, в консоли отчёт по каждому пункту.
 
@@ -57,7 +57,7 @@ loadstring(HttpGet("https://raw.githubusercontent.com/MRAZOTA-debug/aether-lua-e
 - **Clear**.
 
 ### Performance
-Тогглы включаются/выключаются по одному, есть **«Применить ВСЁ»**, **«Сбросить всё»** и **«Очистить память (GC)»**:
+Material Switch справа от каждого пункта (подпись **ON/OFF** рядом). Состояние хранится в одном месте (`Perf.state`), поэтому клик по свитчу, «Применить ВСЁ» и «Сбросить всё» всегда показывают одинаковый результат — раньше состояние жило в замыканиях каждой строки и визуал расходился с фактом. Есть **«Применить ВСЁ»**, **«Сбросить всё»** и **«Очистить память (GC)»**:
 
 1. **Низкое качество графики** — `QualityLevel.Level01`
 2. **Отключить тени** — `Lighting.GlobalShadows = false`
@@ -67,6 +67,25 @@ loadstring(HttpGet("https://raw.githubusercontent.com/MRAZOTA-debug/aether-lua-e
 6. **Свет и звуки в мире** — `PointLight/SpotLight/SurfaceLight` → `Brightness = 0`, `Sound` → `Volume = 0`
 
 Плюс `collectgarbage("collect")` для чистки памяти. В статусе показывается, сколько объектов затронул каждый пункт.
+
+### Playground
+Гибкие настройки для тестовых скриптов (применяются сразу, статус-строка «Тест: показать значения» печатает текущие):
+
+- Слайдеры: **WalkSpeed**, **JumpPower**, **FOV камеры**, **Гравитация**, **Время суток (ClockTime)**
+- **Прозрачность окна** (до 60%), автоприменение WalkSpeed/Jump после респауна (Switch)
+- **Тема Material 3**: Purple / Blue / Green / Rose — перекрашивает всё окно на лету
+- **Клавиша скрыть/показать окно**: RightShift / F9 / Insert
+- Кнопки «Применить всё» и «Сбросить всё»
+
+### Backdoor Scanner
+Пассивный поиск: кнопка **«Сканировать»** проходит Workspace, ReplicatedStorage, StarterGui и StarterPlayer.
+
+- Скрипты: ищет в исходнике (если клиент его видит) `loadstring`, `HttpGet`, `backdoor`, `getfenv`/`setfenv`, `require(n)`, `_G`
+- Remote: помечает имена с `backdoor`/`exec`/`steal`/`exploit` и случайно-сгенерированные имена (12+ символов, буквы+цифры)
+- Легитимные системы пропускаются: Adonis (`__FUNCTION`), HD Admin (Signals), DefaultChatSystemChatEvents
+- Результат: список с уровнем риска (HIGH — красным), путём и признаками; кнопка отключает найденные **LocalScript**
+
+> Вдохновлено публичным LALOL Hub Backdoor Scanner (github.com/Its-LALOL/LALOL-Hub). Там сканер **активно эксплуатирует** Remote (шлёт код и смотрит, не выполнил ли сервер) — тут этого нет намеренно: ничего не отправляется на сервер, только чтение имён и исходников. Серверные скрипты клиент не видит в принципе, это ограничение Roblox.
 
 ## Про «удаление лишнего от Roblox» и папки на диске
 
@@ -91,4 +110,4 @@ Lua внутри игры **не может** удалить файлы из п�
 
 ## Проверка
 
-Синтаксис обоих файлов проверен `luau-compile` (Luau 0.750) — **compile OK**. Вне Roblox файлы ожидаемо останавливаются на `game:GetService` (таких глобалов вне игры нет).
+Синтаксис файлов проверен `luau-compile` (Luau) — **compile OK**. Вне Roblox файлы ожидаемо останавливаются на `game:GetService` (таких глобалов вне игры нет).
