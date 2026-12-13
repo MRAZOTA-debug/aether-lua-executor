@@ -8,11 +8,30 @@ GUI-executor на Lua: редактор кода, загрузка скрипт�
 |---|---|
 | [`executor.lua`](executor.lua) | Главный скрипт с GUI (485 строк, один файл — просто вставить в executor) |
 | [`performance.lua`](performance.lua) | Отдельный скрипт «макс. FPS» без GUI: применяет всю оптимизацию одной кнопкой Execute |
+| [`loader.lua`](loader.lua) | Одна строка `loadstring(game:HttpGet(...))()` — подгружает GUI с GitHub, сам файл вставлять не надо |
 | `README.md` | Эта инструкция |
 
 ## Как запустить
 
-1. Открой свой executor (который already умеет выполнять Luau: `loadstring`, `game:HttpGet`).
+### Одна строка (loader)
+
+Вставь в executor одну строку и нажми Execute — GUI подгрузится с GitHub:
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/MRAZOTA-debug/aether-lua-executor/main/executor.lua"))()
+```
+
+Если твой executor даёт глобальный `HttpGet`:
+
+```lua
+loadstring(HttpGet("https://raw.githubusercontent.com/MRAZOTA-debug/aether-lua-executor/main/executor.lua"))()
+```
+
+Только оптимизация без GUI — та же строка, но `performance.lua` вместо `executor.lua`. Готовые варианты лежат в [`loader.lua`](loader.lua).
+
+### Полный файл
+
+1. Открой свой executor (который уже умеет выполнять Luau: `loadstring`, `game:HttpGet`).
 2. Вставь **весь** `executor.lua` в поле executor-а и нажми **Execute**.
 3. Появится окно **AETHER EXECUTOR**. Перетаскивается за заголовок.
 4. **RightShift** — скрыть / показать окно. Кнопка **✕** — закрыть (запусти скрипт снова, чтобы открыть).
