@@ -291,6 +291,49 @@ local function eachDescendant(fn)
     return n
 end
 
+-- Освещение: Anti Fog / Full Bright (исходные значения сохраняются для отката)
+local function lightingAtmosphere()
+    return Lighting:FindFirstChildOfClass("Atmosphere")
+end
+local function saveLighting(key)
+    if Perf[key] then return Perf[key] end
+    local atm = lightingAtmosphere()
+    Perf[key] = {
+        Brightness = Lighting.Brightness,
+        Ambient = Lighting.Ambient,
+        OutdoorAmbient = Lighting.OutdoorAmbient,
+        FogStart = Lighting.FogStart,
+        FogEnd = Lighting.FogEnd,
+        ExposureCompensation = Lighting.ExposureCompensation,
+        atmDensity = atm and atm.Density or nil,
+        atmHaze = atm and atm.Haze or nil,
+    }
+    return Perf[key]
+end
+local function applyAntiFogRaw()
+    Lighting.FogStart = 999999
+    Lighting.FogEnd = 1000000
+    local atm = lightingAtmosphere()
+    if atm then atm.Density = 0; atm.Haze = 0 end
+end
+local function restoreAntiFog()
+    local o = Perf._fogOrig; if not o then return end
+    Lighting.FogStart = o.FogStart; Lighting.FogEnd = o.FogEnd
+    local atm = lightingAtmosphere()
+    if atm and o.atmDensity ~= nil then atm.Density = o.atmDensity; atm.Haze = o.atmHaze end
+end
+local function applyFullBrightRaw()
+    Lighting.Ambient = Color3.new(1, 1, 1)
+    Lighting.OutdoorAmbient = Color3.new(1, 1, 1)
+    Lighting.Brightness = 2
+    Lighting.ExposureCompensation = 0.5
+end
+local function restoreFullBright()
+    local o = Perf._fbOrig; if not o then return end
+    Lighting.Ambient = o.Ambient; Lighting.OutdoorAmbient = o.OutdoorAmbient
+    Lighting.Brightness = o.Brightness; Lighting.ExposureCompensation = o.ExposureCompensation
+end
+
 Perf.Toggles = {
     {
         Name = "Низкое качество графики",
@@ -367,6 +410,40 @@ Perf.Toggles = {
                 pcall(function() if v.o:IsA("Sound") then v.o.Volume = v.b else v.o.Brightness = v.b end end)
             end end
             Perf.stores.lightsSounds = nil
+        end,
+    },
+    {
+        Name = "Anti Fog (без тумана)",
+        Apply = function() saveLighting("_fogOrig"); applyAntiFogRaw(); return 1 end,
+        Revert = function() restoreAntiFog() end,
+    },
+    {
+        Name = "Full Bright (ярко везде)",
+        Apply = function() saveLighting("_fbOrig"); applyFullBrightRaw(); return 1 end,
+        Revert = function() restoreFullBright() end,
+    },
+    {
+        Name = "Loop Full Bright (постоянно)",
+        Hint = "Цикл каждые 0.1с заново применяет Full Bright — игра не сможет сбросить освещение. Выключи тоггл, чтобы остановить цикл и вернуть исходное освещение",
+        Apply = function()
+            saveLighting("_fbOrig")
+            Perf._loopFB = true
+            applyFullBrightRaw()
+            if not Perf._loopFBRunning then
+                Perf._loopFBRunning = true
+                task.spawn(function()
+                    while Perf._loopFB do
+                        applyFullBrightRaw()
+                        task.wait(0.1)
+                    end
+                    Perf._loopFBRunning = false
+                end)
+            end
+            return 1
+        end,
+        Revert = function()
+            Perf._loopFB = false -- цикл завершится на следующей итерации
+            restoreFullBright()
         end,
     },
 }
@@ -499,8 +576,10 @@ titleFlat.BackgroundColor3 = T.container; titleFlat.BorderSizePixel = 0; titleFl
 reg(titleFlat, "container")
 local titleLbl = label(titleBar, "  " .. CONFIG.Title, UDim2.new(1,-120,1,0), UDim2.new(0,0,0,0), T.onSurface)
 titleLbl.Font = Enum.Font.GothamBold; titleLbl.TextSize = 15
-local btnMin   = button(titleBar, "—", UDim2.new(0,38,0,32), UDim2.new(1,-86,0,8), "tonal")
-local btnClose = button(titleBar, "✕", UDim2.new(0,38,0,32), UDim2.new(1,-44,0,8), "error")
+local btnMin   = button(titleBar, "—", UDim2.new(0,44,0,34), UDim2.new(1,-98,0,7), "tonal")
+local btnClose = button(titleBar, "✕", UDim2.new(0,44,0,34), UDim2.new(1,-48,0,7), "error")
+btnMin.TextSize = 22; btnMin.ZIndex = 5 -- сворачивание: крупная отдельная кнопка слева от ✕
+btnClose.TextSize = 16; btnClose.ZIndex = 5
 btnClose.MouseButton1Click:Connect(function() gui:Destroy() end)
 
 -- Перетаскивание за заголовок
@@ -565,6 +644,7 @@ local function setMinimized(v)
                            or CONFIG.WindowSize
     side.Visible = not minimized
     btnMin.Text = minimized and "+" or "—"
+    titleLbl.Text = "  " .. CONFIG.Title .. (minimized and "    —  нажми «+», чтобы развернуть" or "")
     if minimized then
         for _, pg in pairs(pages) do pg.Visible = false end
     else

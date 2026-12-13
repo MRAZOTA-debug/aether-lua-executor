@@ -65,6 +65,9 @@ Material Switch справа от каждого пункта (подпись **
 4. **Частицы, дым, огонь, искры** — `ParticleEmitter`/`Smoke`/`Fire`/`Sparkles`/`Beam`/`Trail` → `Enabled = false`
 5. **Постобработку** — удаляет `Blur/Bloom/ColorCorrection/DepthOfField/SunRays` из Lighting (при сбросе возвращаются обратно)
 6. **Свет и звуки в мире** — `PointLight/SpotLight/SurfaceLight` → `Brightness = 0`, `Sound` → `Volume = 0`
+7. **Anti Fog** — `FogStart/FogEnd` уходят в ~1e6, `Atmosphere.Density/Haze = 0`
+8. **Full Bright** — `Ambient/OutdoorAmbient = белый`, `Brightness = 2`, `ExposureCompensation = 0.5`
+9. **Loop Full Bright** — отдельный цикл каждые 0.1 с заново применяет Full Bright, поэтому игра не может сбросить освещение между кадрами; выключение останавливает цикл и возвращает исходное освещение (Anti Fog при этом не трогается)
 
 Плюс `collectgarbage("collect")` для чистки памяти. В статусе показывается, сколько объектов затронул каждый пункт.
 
